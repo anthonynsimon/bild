@@ -58,6 +58,27 @@ func TestRotate(t *testing.T) {
 			},
 		},
 		{
+			description: "angle 90.0 on sub-image with non-zero Bounds.Min",
+			angle:       90.0,
+			options:     &RotationOptions{ResizeBounds: false},
+			value: &image.RGBA{
+				Rect:   image.Rect(10, 20, 12, 22),
+				Stride: 8,
+				Pix: []uint8{
+					0x80, 0x80, 0x80, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+					0xFF, 0xFF, 0xFF, 0xFF, 0x80, 0x80, 0x80, 0xFF,
+				},
+			},
+			expected: &image.RGBA{
+				Rect:   image.Rect(0, 0, 2, 2),
+				Stride: 8,
+				Pix: []uint8{
+					0xFF, 0xFF, 0xFF, 0xFF, 0x80, 0x80, 0x80, 0xFF,
+					0x80, 0x80, 0x80, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+				},
+			},
+		},
+		{
 			description: "angle 180.0 at center",
 			angle:       180.0,
 			options:     &RotationOptions{ResizeBounds: false},

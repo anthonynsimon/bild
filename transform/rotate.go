@@ -86,6 +86,7 @@ func Rotate(img image.Image, angle float64, options *RotationOptions) *image.RGB
 	// Otherwise areas clipped by rotation won't be available
 	offsetX := (dstW - srcW) / 2
 	offsetY := (dstH - srcH) / 2
+	srcMinX, srcMinY := src.Bounds().Min.X, src.Bounds().Min.Y
 
 	parallel.Line(srcH, func(start, end int) {
 		// Correct range to include the pixels visible in new bounds
@@ -107,7 +108,7 @@ func Rotate(img image.Image, angle float64, options *RotationOptions) *image.RGB
 					continue
 				}
 
-				red, green, blue, alpha := src.At(ix, iy).RGBA()
+				red, green, blue, alpha := src.At(ix+srcMinX, iy+srcMinY).RGBA()
 
 				dst.Set(x+offsetX, y+offsetY, color.RGBA64{
 					R: uint16(red),
