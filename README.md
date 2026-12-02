@@ -196,6 +196,35 @@ The CLI selects the encoder from the output file extension (`.png`, `.jpg`/`.jpe
 
 ![example](assets/img/gaussianblur.jpg)  
 
+### Blur part of an image
+
+To blur a rectangle such as `image.Rect(x1, y1, x2, y2)`, copy that region
+from the blurred image onto an 8-bit RGBA copy of the original. Blurring
+before copying uses the surrounding pixels at the selection's edges. The
+rectangle uses source image coordinates, with the edges at `x2` and `y2`
+excluded.
+
+```go
+import (
+	"image"
+	"image/draw"
+
+	"github.com/anthonynsimon/bild/blur"
+	"github.com/anthonynsimon/bild/clone"
+)
+
+func blurRegion(img image.Image, rect image.Rectangle, radius float64) *image.RGBA {
+	result := clone.AsRGBA(img)
+	region := rect.Intersect(img.Bounds())
+	if region.Empty() {
+		return result
+	}
+
+	blurred := blur.Gaussian(img, radius)
+	draw.Draw(result, region, blurred, region.Min, draw.Src)
+	return result
+}
+```
 
 ## Channel
     import "github.com/anthonynsimon/bild/channel"
