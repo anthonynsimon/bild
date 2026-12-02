@@ -166,7 +166,7 @@ func HSVToRGB(h, s, v float64) color.RGBA {
 	t = v * (1 - s*(1-f))
 
 	var r, g, b float64
-	switch i {
+	switch int(i) % 6 {
 	case 0:
 		r = v
 		g = t

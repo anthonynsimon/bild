@@ -103,6 +103,28 @@ func TestHSVToRGB(t *testing.T) {
 	}
 }
 
+// TestHSVToRGBHue360 verifies that a hue of 360 degrees, which is the upper
+// bound of the documented input range and is equivalent to a hue of 0, maps to
+// the same color as a hue of 0 rather than wrapping to the hue==300 sextant.
+func TestHSVToRGBHue360(t *testing.T) {
+	cases := []struct {
+		s, v float64
+	}{
+		{1.0, 1.0},
+		{0.5, 1.0},
+		{1.0, 0.5},
+		{0.73, 0.65},
+	}
+
+	for _, c := range cases {
+		at0 := HSVToRGB(0, c.s, c.v)
+		at360 := HSVToRGB(360, c.s, c.v)
+		if at360 != at0 {
+			t.Errorf("HSVToRGB(360, %v, %v) = %#v, want %#v (same as hue 0)", c.s, c.v, at360, at0)
+		}
+	}
+}
+
 func TestRGBToHSL(t *testing.T) {
 	cases := []struct {
 		input    color.RGBA
