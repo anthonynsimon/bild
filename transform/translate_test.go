@@ -191,3 +191,25 @@ func TestTranslate(t *testing.T) {
 		}
 	}
 }
+
+func TestTranslateSubImage(t *testing.T) {
+	parent := image.NewRGBA(image.Rect(0, 0, 6, 5))
+	src := parent.SubImage(image.Rect(1, 1, 5, 4)).(*image.RGBA)
+	for y := 1; y < 4; y++ {
+		for x := 1; x < 5; x++ {
+			src.Pix[src.PixOffset(x, y)] = byte(10*y + x)
+			src.Pix[src.PixOffset(x, y)+3] = 255
+		}
+	}
+	got := Translate(src, 0, 1)
+	if got.Bounds() != src.Bounds() {
+		t.Fatalf("bounds = %v, want %v", got.Bounds(), src.Bounds())
+	}
+	for y := 1; y < 4; y++ {
+		for x := 1; x < 5; x++ {
+			if color, want := got.RGBAAt(x, y), src.RGBAAt(x, y+1); color != want {
+				t.Errorf("pixel (%d,%d) = %v, want %v", x, y, color, want)
+			}
+		}
+	}
+}
