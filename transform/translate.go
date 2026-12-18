@@ -32,7 +32,7 @@ func Translate(img image.Image, dx, dy int) *image.RGBA {
 				}
 
 				srcPos := iy*src.Stride + ix*4
-				dstPos := y*src.Stride + x*4
+				dstPos := y*dst.Stride + x*4
 
 				copy(dst.Pix[dstPos:dstPos+4], src.Pix[srcPos:srcPos+4])
 			}
