@@ -164,6 +164,24 @@ func TestBinaryNoise(t *testing.T) {
 	}
 }
 
+func TestGeneratePerlin(t *testing.T) {
+	sizes := []struct {
+		w, h int
+	}{
+		{200, 200},
+		{90, 20},
+		{5, 100},
+	}
+
+	for _, s := range sizes {
+		result := GeneratePerlin(s.w, s.h, 0.25)
+		if result.Bounds() != image.Rect(0, 0, s.w, s.h) {
+			t.Errorf("GeneratePerlin: expected size %dx%d, got %v", s.w, s.h, result.Bounds())
+		}
+		checkPixels(result, isOpaque, true, "GeneratePerlin: part of the image is not filled.", 0, t)
+	}
+}
+
 func BenchmarkUniformMonochrome(b *testing.B) {
 	for n := 0; n < b.N; n++ {
 		benchResult = Generate(512, 512, &Options{NoiseFn: Uniform, Monochrome: true})
@@ -201,4 +219,8 @@ func isMonochrome(r, g, b, a uint8) bool {
 		return true
 	}
 	return false
+}
+
+func isOpaque(r, g, b, a uint8) bool {
+	return a == 0xFF
 }
