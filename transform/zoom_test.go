@@ -2,6 +2,7 @@ package transform
 
 import (
 	"image"
+	"image/color"
 	"testing"
 
 	"github.com/anthonynsimon/bild/util"
@@ -189,6 +190,40 @@ func TestZoom(t *testing.T) {
 		actual := Zoom(c.value, c.factor, c.options)
 		if !util.RGBAImageEqual(actual, c.expected) {
 			t.Errorf("%s:\nexpected:%v\nactual:%v", "Zoom "+c.description, util.RGBAToString(c.expected), util.RGBAToString(actual))
+		}
+	}
+}
+
+func TestFractionalZoom(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 4; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: uint8(x), G: uint8(y), A: 255})
+		}
+	}
+
+	// The outer pixel centers map just outside the source on all four sides.
+	small := Zoom(src, 0.625, nil)
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 4; x++ {
+			want := color.RGBA{}
+			if x > 0 && x < 3 && y > 0 && y < 3 {
+				want = src.RGBAAt(x, y)
+			}
+			if got := small.RGBAAt(x, y); got != want {
+				t.Errorf("zoom out at (%d,%d): got %v, want %v", x, y, got, want)
+			}
+		}
+	}
+
+	// Growing from four to five pixels moves the center by half a pixel.
+	large := Zoom(src, 1.25, &ZoomOptions{ResizeBounds: true})
+	indices := []int{0, 1, 2, 2, 3}
+	for y, sy := range indices {
+		for x, sx := range indices {
+			if got, want := large.RGBAAt(x, y), src.RGBAAt(sx, sy); got != want {
+				t.Errorf("zoom in at (%d,%d): got %v, want %v", x, y, got, want)
+			}
 		}
 	}
 }
