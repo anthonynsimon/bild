@@ -311,3 +311,24 @@ func TestPad(t *testing.T) {
 		}
 	}
 }
+
+func TestPadEdgeWrapWholePeriods(t *testing.T) {
+	src := image.NewRGBA(image.Rect(5, 6, 7, 8))
+	src.SetRGBA(5, 6, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(6, 6, color.RGBA{G: 255, A: 255})
+	src.SetRGBA(5, 7, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(6, 7, color.RGBA{R: 255, G: 255, A: 255})
+
+	got := Pad(src, 4, 2, EdgeWrap)
+	if want := image.Rect(0, 0, 10, 6); got.Bounds() != want {
+		t.Fatalf("Pad bounds = %v, want %v", got.Bounds(), want)
+	}
+	for y := 0; y < got.Bounds().Dy(); y++ {
+		for x := 0; x < got.Bounds().Dx(); x++ {
+			want := src.RGBAAt(src.Rect.Min.X+x%2, src.Rect.Min.Y+y%2)
+			if pixel := got.RGBAAt(x, y); pixel != want {
+				t.Errorf("Pad pixel (%d, %d) = %v, want %v", x, y, pixel, want)
+			}
+		}
+	}
+}

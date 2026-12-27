@@ -117,23 +117,24 @@ func extend(img image.Image, padX, padY int) *image.RGBA {
 
 func wrap(img image.Image, padX, padY int) *image.RGBA {
 	dst := noFill(img, padX, padY)
+	srcBounds := img.Bounds()
+	if srcBounds.Empty() {
+		return dst
+	}
+	srcW, srcH := srcBounds.Dx(), srcBounds.Dy()
 	paddedW, paddedH := dst.Bounds().Dx(), dst.Bounds().Dy()
 
 	parallel.Line(paddedH, func(start, end int) {
 		for y := start; y < end; y++ {
 			iy := y
-			if iy < padY {
-				iy = (paddedH - padY) - ((padY - y) % (paddedH - padY*2))
-			} else if iy >= paddedH-padY {
-				iy = padY - ((padY - y) % (paddedH - padY*2))
+			if iy < padY || iy >= paddedH-padY {
+				iy = wrappedIndex(iy, padY, srcH)
 			}
 
 			for x := 0; x < paddedW; x++ {
 				ix := x
-				if ix < padX {
-					ix = (paddedW - padX) - ((padX - x) % (paddedW - padX*2))
-				} else if ix >= paddedW-padX {
-					ix = padX - ((padX - x) % (paddedW - padX*2))
+				if ix < padX || ix >= paddedW-padX {
+					ix = wrappedIndex(ix, padX, srcW)
 				} else if iy == y {
 					// This only enters if we are not in a y-padded area or
 					// x-padded area, so nothing to extend here.
@@ -154,4 +155,13 @@ func wrap(img image.Image, padX, padY int) *image.RGBA {
 	})
 
 	return dst
+}
+
+// wrappedIndex maps a padded coordinate into the original image area.
+func wrappedIndex(index, pad, size int) int {
+	offset := (index - pad) % size
+	if offset < 0 {
+		offset += size
+	}
+	return pad + offset
 }
