@@ -2,6 +2,7 @@ package transform
 
 import (
 	"image"
+	"math"
 
 	"github.com/anthonynsimon/bild/clone"
 	"github.com/anthonynsimon/bild/parallel"
@@ -56,9 +57,9 @@ func Zoom(img image.Image, factor float64, options *ZoomOptions) *image.RGBA {
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, dstW, dstH))
 
-	// Calculate offsets when resizing bounds to center the zoomed content
-	offsetX := (dstW - srcW) / 2
-	offsetY := (dstH - srcH) / 2
+	// Keep the half-pixel offset when the two dimensions differ by an odd number.
+	offsetX := float64(dstW-srcW) / 2
+	offsetY := float64(dstH-srcH) / 2
 
 	invFactor := 1.0 / factor
 
@@ -67,11 +68,12 @@ func Zoom(img image.Image, factor float64, options *ZoomOptions) *image.RGBA {
 			for x := 0; x < dstW; x++ {
 				// Map destination pixel back to source using inverse zoom
 				// Adjust for offset when bounds are resized
-				dx := float64(x-offsetX) - pivotX + 0.5
-				dy := float64(y-offsetY) - pivotY + 0.5
+				dx := float64(x) - offsetX - pivotX + 0.5
+				dy := float64(y) - offsetY - pivotY + 0.5
 
-				ix := int(dx*invFactor + pivotX)
-				iy := int(dy*invFactor + pivotY)
+				// Truncation would map coordinates in (-1, 0) to the first pixel.
+				ix := int(math.Floor(dx*invFactor + pivotX))
+				iy := int(math.Floor(dy*invFactor + pivotY))
 
 				if ix < 0 || ix >= srcW || iy < 0 || iy >= srcH {
 					continue
