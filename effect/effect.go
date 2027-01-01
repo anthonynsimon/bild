@@ -266,9 +266,11 @@ func Erode(img image.Image, radius float64) *image.RGBA {
 // The parameter radius corresponds to the radius of the neighbor area to be searched,
 // for example a radius of R will result in a search window length of 2R+1 for each dimension.
 // The parameter pickerFn is the function that receives the list of neighbors and returns the selected
-// neighbor to be used for the resulting image.
+// neighbor to be used for the resulting image. It may reorder the neighbors
+// but must not retain the slice after returning.
 func spatialFilter(img image.Image, radius float64, pickerFn func(neighbors []color.RGBA) color.RGBA) *image.RGBA {
-	if radius <= 0 {
+	bounds := img.Bounds()
+	if radius <= 0 || bounds.Empty() {
 		return clone.AsRGBA(img)
 	}
 
@@ -277,17 +279,15 @@ func spatialFilter(img image.Image, radius float64, pickerFn func(neighbors []co
 
 	kernelSize := int(2*radius + 1.5)
 
-	bounds := img.Bounds()
 	dst := image.NewRGBA(bounds)
 
 	w, h := bounds.Dx(), bounds.Dy()
 	neighborsCount := kernelSize * kernelSize
 
 	parallel.Line(h, func(start, end int) {
+		neighbors := make([]color.RGBA, neighborsCount)
 		for y := start + padding; y < end+padding; y++ {
 			for x := padding; x < w+padding; x++ {
-
-				neighbors := make([]color.RGBA, neighborsCount)
 				i := 0
 				for ky := 0; ky < kernelSize; ky++ {
 					for kx := 0; kx < kernelSize; kx++ {

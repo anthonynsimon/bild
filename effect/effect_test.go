@@ -2,6 +2,7 @@ package effect
 
 import (
 	"image"
+	"image/color"
 	"testing"
 
 	"github.com/anthonynsimon/bild/util"
@@ -411,6 +412,35 @@ func TestEmboss(t *testing.T) {
 		actual := Emboss(c.value)
 		if !util.RGBAImageEqual(actual, c.expected) {
 			t.Errorf("%s: expected: %#v, actual: %#v", "Emboss", c.expected, actual)
+		}
+	}
+}
+
+func TestSpatialFilterRefillsNeighbors(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 3, 23))
+	for i := range img.Pix {
+		img.Pix[i] = 255
+	}
+
+	white := color.RGBA{255, 255, 255, 255}
+	got := spatialFilter(img, 1, func(neighbors []color.RGBA) color.RGBA {
+		for _, c := range neighbors {
+			if c != white {
+				return c
+			}
+		}
+		clear(neighbors) // Leave no usable data for the next pixel.
+		return white
+	})
+	if !util.RGBAImageEqual(got, img) {
+		t.Error("spatialFilter did not refill every neighbor before calling the picker")
+	}
+}
+
+func TestMedianEmptyBounds(t *testing.T) {
+	for _, bounds := range []image.Rectangle{image.Rect(2, 3, 2, 7), image.Rect(2, 3, 7, 3)} {
+		if got := Median(image.NewRGBA(bounds), 1).Bounds(); got != bounds {
+			t.Errorf("got bounds %v, want %v", got, bounds)
 		}
 	}
 }
@@ -856,6 +886,7 @@ func TestUnsharpMask(t *testing.T) {
 
 func BenchmarkMedian1(b *testing.B) {
 	img := image.NewRGBA(image.Rect(0, 0, 256, 256))
+	b.ResetTimer()
 	for n := 0; n < b.N; n++ {
 		benchResult = Median(img, 1)
 	}
@@ -863,6 +894,7 @@ func BenchmarkMedian1(b *testing.B) {
 
 func BenchmarkMedian4(b *testing.B) {
 	img := image.NewRGBA(image.Rect(0, 0, 256, 256))
+	b.ResetTimer()
 	for n := 0; n < b.N; n++ {
 		benchResult = Median(img, 4)
 	}
@@ -870,6 +902,7 @@ func BenchmarkMedian4(b *testing.B) {
 
 func BenchmarkMedian8(b *testing.B) {
 	img := image.NewRGBA(image.Rect(0, 0, 256, 256))
+	b.ResetTimer()
 	for n := 0; n < b.N; n++ {
 		benchResult = Median(img, 8)
 	}
